@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>經濟學小遊戲：四大生產因素分類</title>
+    <style>
+        body {
+            font-family: "Microsoft JhengHei", "PingFang HK", sans-serif;
+            background-color: #f5fbf7;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            user-select: none;
+        }
+
+        /* 說明畫框 */
+        .instruction-box {
+            background-color: #ffffff;
+            padding: 20px 40px;
+            border-radius: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            max-width: 960px;
+            text-align: center;
+            border: 3px dashed #4caf50;
+            margin-bottom: 20px;
+        }
+
+        .instruction-box h2 {
+            color: #2e7d32;
+            margin: 0 0 10px 0;
+            font-size: 26px;
+        }
+
+        .instruction-box p {
+            margin: 0;
+            font-size: 18px;
+            line-height: 1.6;
+            font-weight: bold;
+        }
+
+        /* 核心相片遊戲區 */
+        #game-photo-container {
+            position: relative;
+            width: 1000px;
+            height: 562px; /* 配合 16:9 比例的底圖 */
+            background-image: url('farm.png');
+            background-size: 100% 100%;
+            background-repeat: no-repeat;
+            border: 6px solid #8b4513;
+            border-radius: 16px;
+            box-shadow: 0 12px 24px rgba(0,0,0,0.15);
+            margin-bottom: 25px;
+        }
+
+        /* 精準縮小、對齊圖中文字雲的網頁標籤 */
+        .cloud-tag {
+            position: absolute;
+            background-color: #ffffff;
+            border: 2px solid #444444;
+            border-radius: 24px;
+            padding: 5px 14px;
+            font-size: 16px;
+            font-weight: bold;
+            color: #222222;
+            cursor: grab;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.15);
+            transition: transform 0.1s, box-shadow 0.1s;
+            z-index: 100;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .cloud-tag:active {
+            cursor: grabbing;
+            transform: scale(1.1);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.25);
+        }
+
+        /* 各個生產因素在 1000x562 畫布上的精確坐標定位 (完美覆蓋圖片文字雲) */
+        #tag-陽光 { top: 40px; left: 246px; }
+        #tag-雨水 { top: 40px; left: 402px; }
+        #tag-李先生 { top: 205px; left: 377px; }
+        #tag-稻草人 { top: 163px; left: 524px; }
+        #tag-農地 { top: 133px; left: 692px; }
+        #tag-兩名工人 { top: 163px; left: 785px; }
+        #tag-鋤頭 { top: 310px; left: 633px; }
+        #tag-種子 { top: 290px; left: 792px; }
+        #tag-牛 { top: 433px; left: 684px; }
+        #tag-農藥 { top: 472px; left: 388px; }
+        #tag-天然肥料 { top: 483px; left: 516px; }
+
+        /* 分類籃子區域 */
+        .baskets-layout {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            width: 1000px;
+            margin-bottom: 25px;
+        }
+
+        .basket-zone {
+            background-color: #ffffff;
+            border: 4px dashed #a5d6a7;
+            border-radius: 16px;
+            min-height: 180px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.04);
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+
+        .basket-zone.hovered {
+            background-color: #e8f5e9;
+            border-color: #4caf50;
+        }
+
+        .basket-zone h3 {
+            margin: 0 0 15px 0;
+            color: #1b5e20;
+            font-size: 20px;
+            border-bottom: 2px solid #e8f5e9;
+            width: 100%;
+            text-align: center;
+            padding-bottom: 8px;
+        }
+
+        /* 標籤放入籃子後的排列樣式改變 */
+        .basket-zone .cloud-tag {
+            position: static !important;
+            margin: 6px 0;
+            width: 85%;
+            box-sizing: border-box;
+        }
+
+        /* 提交與回饋控制 */
+        .action-area {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .submit-button {
+            background-color: #ff9800;
+            color: #ffffff;
+            border: none;
+            padding: 14px 60px;
+            font-size: 22px;
+            font-weight: bold;
+            border-radius: 40px;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .submit-button:hover {
+            background-color: #f57c00;
+        }
+
+        .submit-button:active {
+            transform: scale(0.96);
+        }
+
+        .score-box {
+            font-size: 30px;
+            font-weight: bold;
+            margin-top: 20px;
+            color: #d32f2f;
+            min-height: 40px;
+        }
+
+        .high-score {
+            color: #2e7d32;
+        }
+
+        /* 全螢幕煙花畫布 */
+        #canvas-fireworks {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 9999;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="instruction-box">
+        <h2>四大生產因素分類練習</h2>
+        <p>問題：李先生擁有一塊農地，他聘請了兩名工人協助他種植蔬菜。請將下圖所有生產因素分類。</p>
+    </div>
+
+    <div id="game-photo-container">
+        <div class="cloud-tag" draggable="true" id="tag-李先生" data-ans="企業家職能" data-top="205" data-left="377">李先生</div>
+        <div class="cloud-tag" draggable="true" id="tag-農地" data-ans="資本" data-top="133" data-left="692">農地</div>
+        <div class="cloud-tag" draggable="true" id="tag-兩名工人" data-ans="勞力" data-top="163" data-left="785">兩名工人</div>
+        <div class="cloud-tag" draggable="true" id="tag-鋤頭" data-ans="資本" data-top="310" data-left="633">鋤頭</div>
+        <div class="cloud-tag" draggable="true" id="tag-陽光" data-ans="土地" data-top="40" data-left="246">陽光</div>
+        <div class="cloud-tag" draggable="true" id="tag-種子" data-ans="資本" data-top="290" data-left="792">種子</div>
+        <div class="cloud-tag" draggable="true" id="tag-農藥" data-ans="資本" data-top="472" data-left="388">農藥</div>
+        <div class="cloud-tag" draggable="true" id="tag-雨水" data-ans="土地" data-top="40" data-left="402">雨水</div>
+        <div class="cloud-tag" draggable="true" id="tag-牛" data-ans="資本" data-top="433" data-left="684">牛</div>
+        <div class="cloud-tag" draggable="true" id="tag-稻草人" data-ans="資本" data-top="163" data-left="524">稻草人</div>
+        <div class="cloud-tag" draggable="true" id="tag-天然肥料" data-ans="資本" data-top="483" data-left="516">天然肥料</div>
+    </div>
+
+    <div class="baskets-layout">
+        <div class="basket-zone" data-type="企業家職能">
+            <h3>企業家職能</h3>
+        </div>
+        <div class="basket-zone" data-type="勞力">
+            <h3>勞力</h3>
+        </div>
+        <div class="basket-zone" data-type="資本">
+            <h3>資本</h3>
+        </div>
+        <div class="basket-zone" data-type="土地">
+            <h3>土地</h3>
+        </div>
+    </div>
+
+    <div class="action-area">
+        <button class="submit-button" onclick="evaluateGame()">提交答案</button>
+        <div id="score-display" class="score-box"></div>
+    </div>
+
+    <canvas id="canvas-fireworks"></canvas>
+
+    <script>
+        // 拖放機制核心變數
+        let currentDraggedElement = null;
+        const draggableTags = document.querySelectorAll('.cloud-tag');
+        const standardDropZones = document.querySelectorAll('.basket-zone');
+        const originPhotoArea = document.getElementById('game-photo-container');
+
+        // 設定各標籤的拖放監聽
+        draggableTags.forEach(tag => {
+            tag.addEventListener('dragstart', function() {
+                currentDraggedElement = this;
+                setTimeout(() => this.style.opacity = '0.4', 0);
+            });
+
+            tag.addEventListener('dragend', function() {
+                setTimeout(() => {
+                    this.style.opacity = '1';
+                    currentDraggedElement = null;
+                }, 0);
+            });
+        });
+
+        // 分類籃子接收邏輯
+        standardDropZones.forEach(zone => {
+            zone.addEventListener('dragover', function(event) {
+                event.preventDefault();
+                this.classList.add('hovered');
+            });
+
+            zone.addEventListener('dragleave', function() {
+                this.classList.remove('hovered');
+            });
+
+            zone.addEventListener('drop', function(event) {
+                event.preventDefault();
+                this.classList.remove('hovered');
+                if (currentDraggedElement) {
+                    this.appendChild(currentDraggedElement);
+                }
+            });
+        });
+
+        // 支援將標籤放回圖片原位
+        originPhotoArea.addEventListener('dragover', function(event) {
+            event.preventDefault();
+        });
+
+        originPhotoArea.addEventListener('drop', function(event) {
+            event.preventDefault();
+            if (currentDraggedElement) {
+                // 讀取原本的坐標設定，恢復絕對定位
+                const originalTop = currentDraggedElement.getAttribute('data-top');
+                const originalLeft = currentDraggedElement.getAttribute('data-left');
+                currentDraggedElement.style.position = 'absolute';
+                currentDraggedElement.style.top = originalTop + 'px';
+                currentDraggedElement.style.left = originalLeft + 'px';
+                this.appendChild(currentDraggedElement);
+            }
+        });
+
+        // 分數核對與結果結算
+        function evaluateGame() {
+            let userScore = 0;
+            const totalQuestions = 11;
+
+            draggableTags.forEach(tag => {
+                const targetParent = tag.parentElement;
+                
+                // 重置樣式
+                tag.style.backgroundColor = '#ffffff';
+                tag.style.borderColor = '#444444';
+                
+                if (targetParent.classList.contains('basket-zone')) {
+                    const studentAnswer = targetParent.getAttribute('data-type');
+                    const officialAnswer = tag.getAttribute('data-ans');
+
+                    if (studentAnswer === officialAnswer) {
+                        userScore++;
+                        tag.style.backgroundColor = '#c8e6c9'; // 答對：淡綠色
+                        tag.style.borderColor = '#388e3c';
+                    } else {
+                        tag.style.backgroundColor = '#ffcdd2'; // 答錯：淡紅色
+                        tag.style.borderColor = '#d32f2f';
+                    }
+                } else {
+                    // 還留在圖上未作答的項目視為答錯
+                    tag.style.backgroundColor = '#ffcdd2';
+                    tag.style.borderColor = '#d32f2f';
+                }
+            });
+
+            const textOutput = document.getElementById('score-display');
+            textOutput.innerText = `得分：${userScore} / ${totalQuestions}`;
+
+            if (userScore >= 9) {
+                textOutput.className = "score-box high-score";
+                textOutput.innerText += " 🌟 非常出色！恭喜完成！";
+                launchCelebrationFireworks();
+            } else {
+                textOutput.className = "score-box";
+                dismissFireworks();
+            }
+        }
+
+        // ================= 經典煙花特效渲染引擎 =================
+        const dynamicCanvas = document.getElementById('canvas-fireworks');
+        const canvasCtx = dynamicCanvas.getContext('2d');
+        let fireworkPool = [];
+        let particlePool = [];
+        let rAF_Id = null;
+
+        function adjustCanvasDimension() {
+            dynamicCanvas.width = window.innerWidth;
+            dynamicCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', adjustCanvasDimension);
+
+        function getRangeRandom(lower, upper) { 
+            return Math.random() * (upper - lower) + lower; 
+        }
+
+        class Shell {
+            constructor() {
+                this.currentX = getRangeRandom(dynamicCanvas.width * 0.15, dynamicCanvas.width * 0.85);
+                this.currentY = dynamicCanvas.height;
+                this.burstHeight = getRangeRandom(dynamicCanvas.height * 0.15, dynamicCanvas.height * 0.45);
+                this.verticalSpeed = getRangeRandom(6, 9);
+                this.launchAngle = -Math.PI / 2 + getRangeRandom(-0.15, 0.15);
+                this.vX = Math.cos(this.launchAngle) * this.verticalSpeed;
+                this.vY = Math.sin(this.launchAngle) * this.verticalSpeed;
+                this.baseHue = getRangeRandom(0, 360);
+                this.hasBursted = false;
+            }
+            advance() {
+                this.currentX += this.vX;
+                this.currentY += this.vY;
+                if (this.vY >= 0 || this.currentY <= this.burstHeight) {
+                    this.hasBursted = true;
+                    spawnSparkles(this.currentX, this.currentY, this.baseHue);
+                }
+            }
+            render() {
+                canvasCtx.beginPath();
+                canvasCtx.arc(this.currentX, this.currentY, 4, 0, Math.PI * 2);
+                canvasCtx.fillStyle = `hsl(${this.baseHue}, 100%, 60%)`;
+                canvasCtx.fill();
+            }
+        }
+
+        class Sparkle {
+            constructor(startX, startY, baseHue) {
+                this.x = startX;
+                this.y = startY;
+                this.speedMagnitude = getRangeRandom(2, 11);
+                this.radialAngle = getRangeRandom(0, Math.PI * 2);
+                this.vX = Math.cos(this.radialAngle) * this.speedMagnitude;
+                this.vY = Math.sin(this.radialAngle) * this.speedMagnitude;
+                this.dragFactor = 0.96;
+                this.gravityEffect = 0.12;
+                this.hueValue = getRangeRandom(baseHue - 25, baseHue + 25);
+                this.glowLevel = getRangeRandom(55, 85);
+                this.transparency = 1;
+                this.fadeRate = getRangeRandom(0.012, 0.025);
+            }
+            advance() {
+                this.vX *= this.dragFactor;
+                this.vY *= this.dragFactor;
+                this.vY += this.gravityEffect;
+                this.x += this.vX;
+                this.y += this.vY;
+                this.transparency -= this.fadeRate;
+            }
+            render() {
+                canvasCtx.save();
+                canvasCtx.globalAlpha = Math.max(0, this.transparency);
+                canvasCtx.beginPath();
+                canvasCtx.arc(this.x, this.y, 3, 0, Math.PI * 2);
+                canvasCtx.fillStyle = `hsl(${this.hueValue}, 100%, ${this.glowLevel}%)`;
+                canvasCtx.fill();
+                canvasCtx.restore();
+            }
+        }
+
+        function spawnSparkles(burstX, burstY, hue) {
+            let totalSparkles = Math.floor(getRangeRandom(90, 160));
+            for (let index = 0; index < totalSparkles; index++) {
+                particlePool.push(new Sparkle(burstX, burstY, hue));
+            }
+        }
+
+        function animationMainLoop() {
+            rAF_Id = requestAnimationFrame(animationMainLoop);
+            canvasCtx.clearRect(0, 0, dynamicCanvas.width, dynamicCanvas.height);
+            
+            if (Math.random() < 0.04) {
+                fireworkPool.push(new Shell());
+            }
+
+            for (let idx = fireworkPool.length - 1; idx >= 0; idx--) {
+                fireworkPool[idx].advance();
+                fireworkPool[idx].render();
+                if (fireworkPool[idx].hasBursted) fireworkPool.splice(idx, 1);
+            }
+
+            for (let idx = particlePool.length - 1; idx >= 0; idx--) {
+                particlePool[idx].advance();
+                particlePool[idx].render();
+                if (particlePool[idx].transparency <= 0) particlePool.splice(idx, 1);
+            }
+        }
+
+        let mainTimer;
+        function launchCelebrationFireworks() {
+            if (!rAF_Id) {
+                adjustCanvasDimension();
+                animationMainLoop();
+                mainTimer = setInterval(() => {
+                    fireworkPool.push(new Shell());
+                }, 350);
+                // 播放 8 秒後優雅停下，確保不影響網頁效能
+                setTimeout(dismissFireworks, 8000);
+            }
+        }
+
+        function dismissFireworks() {
+            clearInterval(mainTimer);
+            if (rAF_Id) {
+                cancelAnimationFrame(rAF_Id);
+                rAF_Id = null;
+                canvasCtx.clearRect(0, 0, dynamicCanvas.width, dynamicCanvas.height);
+                fireworkPool = [];
+                particlePool = [];
+            }
+        }
+    </script>
+</body>
+</html>
